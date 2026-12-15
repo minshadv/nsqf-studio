@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ITI Trainee Test</title>
+<meta name="theme-color" content="#0f172a">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f1f5f9;-webkit-tap-highlight-color:transparent}
+  .scr{display:none}.scr.on{display:block}
+  .opt{transition:all .15s}
+  .opt.sel{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 2px #bfdbfe}
+  .pal button.ans{background:#2563eb;color:#fff;border-color:#2563eb}
+  .pal button.cur{outline:2px solid #f59e0b;outline-offset:1px}
+  .pal button.flag{background:#fef3c7;border-color:#f59e0b}
+  .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+  input{font-size:16px}
+</style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+<header class="bg-slate-900 text-white sticky top-0 z-30">
+  <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+    <div class="w-9 h-9 rounded-lg bg-blue-600 grid place-items-center"><i class="fa-solid fa-graduation-cap"></i></div>
+    <div class="min-w-0 flex-1">
+      <div id="hdTitle" class="font-bold leading-tight truncate">ITI Trainee Test</div>
+      <div id="hdSub" class="text-[11px] text-slate-300 truncate">Online MCQ Assessment</div>
+    </div>
+    <div id="hdTimer" class="hidden font-mono font-bold bg-slate-800 rounded-lg px-3 py-1.5 text-sm"><i class="fa-regular fa-clock mr-1"></i><span>--:--</span></div>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto p-4 pb-24">
+
+  <!-- Loading -->
+  <section id="scr-load" class="scr on text-center py-20">
+    <i class="fa-solid fa-circle-notch spin text-3xl text-blue-600"></i>
+    <p class="mt-3 text-slate-500" id="loadMsg">Loading exam…</p>
+  </section>
+
+  <!-- Error -->
+  <section id="scr-err" class="scr">
+    <div class="bg-white rounded-2xl shadow p-6 text-center">
+      <i class="fa-solid fa-triangle-exclamation text-4xl text-amber-500"></i>
+      <h2 class="font-bold text-lg mt-3">Unable to open test</h2>
+      <p id="errMsg" class="text-slate-600 mt-1"></p>
+      <button onclick="location.reload()" class="mt-4 px-4 py-2 rounded-lg bg-slate-900 text-white">Try again</button>
+    </div>
+  </section>
+
+  <!-- Auth -->
+  <section id="scr-auth" class="scr">
+    <div class="bg-gradient-to-br from-slate-900 to-blue-900 text-white rounded-2xl p-5 shadow">
+      <div class="text-xs uppercase tracking-wider text-blue-200" id="exIti"></div>
+      <h1 class="text-xl font-extrabold mt-1" id="exTitle"></h1>
+      <div class="flex flex-wrap gap-2 mt-3 text-xs" id="exChips"></div>
+    </div>
+    <div class="bg-white rounded-2xl shadow mt-4 overflow-hidden">
+      <div class="grid grid-cols-2 text-sm font-semibold">
+        <button id="tabLogin" onclick="authTab('login')" class="py-3 border-b-2 border-blue-600 text-blue-700">Login</button>
+        <button id="tabReg" onclick="authTab('reg')" class="py-3 border-b-2 border-transparent text-slate-500">New Registration</button>
+      </div>
+      <form id="fLogin" class="p-5 space-y-3" onsubmit="doLogin(event)">
+        <label class="block"><span class="text-xs font-semibold text-slate-500">Roll Number</span>
+          <input name="roll" required autocomplete="username" class="mt-1 w-full border rounded-lg px-3 py-2.5 uppercase" placeholder="e.g. WMN24-07"></label>
+        <label class="block"><span class="text-xs font-semibold text-slate-500">4-digit PIN</span>
+          <input name="pin" required type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="current-password" class="mt-1 w-full border rounded-lg px-3 py-2.5 tracking-[.5em]" placeholder="••••"></label>
+        <button class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold"><i class="fa-solid fa-right-to-bracket mr-2"></i>Login</button>
+        <p class="text-xs text-slate-500 text-center">First time? Use <b>New Registration</b>. Forgot PIN? Ask your instructor to reset it.</p>
+      </form>
+      <form id="fReg" class="p-5 space-y-3 hidden" onsubmit="doRegister(event)">
+        <div class="flex items-center gap-4">
+          <label class="relative w-20 h-20 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 grid place-items-center overflow-hidden cursor-pointer shrink-0">
+            <img id="regPhotoPrev" class="absolute inset-0 w-full h-full object-cover hidden">
+            <i class="fa-solid fa-camera text-slate-400 text-xl"></i>
+            <input type="file" accept="image/*" class="hidden" onchange="pickPhoto(this)">
+          </label>
+          <div class="text-xs text-slate-500">Tap to add your photo (optional). It appears on your score card.</div>
+        </div>
+        <label class="block"><span class="text-xs font-semibold text-slate-500">Full Name</span>
+          <input name="name" required class="mt-1 w-full border rounded-lg px-3 py-2.5" placeholder="As in ITI records"></label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs font-semibold text-slate-500">Roll Number</span>
+            <input name="roll" required class="mt-1 w-full border rounded-lg px-3 py-2.5 uppercase"></label>
+          <label class="block"><span class="text-xs font-semibold text-slate-500">Batch / Unit (optional)</span>
+            <input name="batch" class="mt-1 w-full border rounded-lg px-3 py-2.5" placeholder="2024-26"></label>
+        </div>
+        <label class="block"><span class="text-xs font-semibold text-slate-500">Mobile Number</span>
+          <input name="mobile" required inputmode="numeric" maxlength="10" pattern="[6-9]\d{9}" class="mt-1 w-full border rounded-lg px-3 py-2.5" placeholder="10 digits"></label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs font-semibold text-slate-500">Create PIN</span>
+            <input name="pin" required type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="mt-1 w-full border rounded-lg px-3 py-2.5 tracking-[.5em]"></label>
+          <label class="block"><span class="text-xs font-semibold text-slate-500">Confirm PIN</span>
+            <input name="pin2" required type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="mt-1 w-full border rounded-lg px-3 py-2.5 tracking-[.5em]"></label>
+        </div>
+        <button class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold"><i class="fa-solid fa-user-plus mr-2"></i>Register & Continue</button>
+        <p class="text-[11px] text-slate-400 text-center">Remember your PIN. You will use the same Roll No + PIN for all tests.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Ready -->
+  <section id="scr-ready" class="scr">
+    <div class="bg-white rounded-2xl shadow p-5">
+      <div class="flex items-center gap-4">
+        <div id="stAvatar" class="w-16 h-16 rounded-full bg-blue-600 text-white grid place-items-center text-xl font-bold overflow-hidden shrink-0"></div>
+        <div class="min-w-0">
+          <div class="font-bold text-lg truncate" id="stName"></div>
+          <div class="text-sm text-slate-500" id="stRoll"></div>
+        </div>
+        <button onclick="logout()" class="ml-auto text-xs text-slate-500 border rounded-lg px-3 py-1.5"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+      </div>
+      <div class="mt-5 rounded-xl bg-slate-50 border p-4 text-sm space-y-2" id="rules"></div>
+      <button id="btnStart" onclick="startExam()" class="w-full mt-5 py-3.5 rounded-xl bg-blue-600 text-white font-bold text-lg"><i class="fa-solid fa-play mr-2"></i>Start Test</button>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section id="scr-quiz" class="scr">
+    <div class="flex items-center justify-between text-sm mb-2">
+      <span class="font-semibold">Question <span id="qNo">1</span> / <span id="qTot">0</span></span>
+      <span class="text-slate-500"><span id="qAns">0</span> answered</span>
+    </div>
+    <div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div id="qBar" class="h-full bg-blue-600 transition-all" style="width:0"></div></div>
+    <div class="bg-white rounded-2xl shadow p-5 mt-4">
+      <div id="qText" class="font-semibold text-[17px] leading-relaxed"></div>
+      <div id="qOpts" class="mt-4 space-y-2.5"></div>
+      <div class="flex items-center gap-2 mt-5">
+        <button onclick="go(-1)" class="px-4 py-2.5 rounded-lg border font-semibold"><i class="fa-solid fa-chevron-left"></i></button>
+        <button onclick="toggleFlag()" id="btnFlag" class="px-3 py-2.5 rounded-lg border text-sm"><i class="fa-regular fa-flag"></i> Review</button>
+        <button onclick="clearAns()" class="px-3 py-2.5 rounded-lg border text-sm text-slate-500">Clear</button>
+        <button onclick="go(1)" id="btnNext" class="ml-auto px-5 py-2.5 rounded-lg bg-slate-900 text-white font-semibold">Next <i class="fa-solid fa-chevron-right ml-1"></i></button>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow p-4 mt-4">
+      <div class="text-xs font-semibold text-slate-500 mb-2">QUESTION PALETTE</div>
+      <div id="pal" class="pal grid grid-cols-8 sm:grid-cols-10 gap-1.5"></div>
+      <button onclick="confirmSubmit()" class="w-full mt-4 py-3 rounded-xl bg-emerald-600 text-white font-bold"><i class="fa-solid fa-paper-plane mr-2"></i>Submit Test</button>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section id="scr-result" class="scr">
+    <div class="bg-white rounded-2xl shadow p-4">
+      <img id="cardImg" class="w-full rounded-xl border" alt="Score card">
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button onclick="shareCard()" class="py-3 rounded-xl bg-green-600 text-white font-bold"><i class="fa-brands fa-whatsapp mr-1"></i> Share</button>
+        <button onclick="downloadCard()" class="py-3 rounded-xl bg-slate-900 text-white font-bold"><i class="fa-solid fa-download mr-1"></i> Download</button>
+      </div>
+      <p id="resNote" class="text-xs text-center text-slate-500 mt-2"></p>
+    </div>
+    <div id="reviewBox" class="hidden bg-white rounded-2xl shadow p-4 mt-4">
+      <div class="font-bold mb-3"><i class="fa-solid fa-list-check mr-2 text-blue-600"></i>Answer Review</div>
+      <div id="review" class="space-y-3 text-sm"></div>
+    </div>
+    <div class="flex gap-2 mt-4">
+      <button id="btnRetake" onclick="location.reload()" class="hidden flex-1 py-3 rounded-xl border font-semibold">Retake</button>
+      <button onclick="logout()" class="flex-1 py-3 rounded-xl border font-semibold">Logout</button>
+    </div>
+  </section>
+</main>
+
+<!-- Confirm modal -->
+<div id="modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl p-5 max-w-sm w-full">
+    <div id="modalBody"></div>
+    <div class="flex gap-2 mt-5">
+      <button onclick="closeModal()" class="flex-1 py-2.5 rounded-lg border font-semibold">Cancel</button>
+      <button id="modalOk" class="flex-1 py-2.5 rounded-lg bg-emerald-600 text-white font-bold">Submit</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-white text-sm shadow-lg max-w-[92vw]"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = new URLSearchParams(location.search);
+const EXAM_ID = (P.get('e') || P.get('exam') || '').trim().toUpperCase();
+let SCRIPT = '';
+try { const s = P.get('s') || ''; SCRIPT = s ? decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))) : ''; } catch (e) { SCRIPT = ''; }
+
+const ST = { info:null, exam:null, student:null, token:'', order:[], optOrder:{}, answers:{}, flags:{}, cur:0, start:0, timer:null, result:null, submitting:false };
+const sessKey = () => 'nsqf_sess_' + EXAM_ID;
+const progKey = () => 'nsqf_prog_' + EXAM_ID + '_' + (ST.student ? ST.student.roll : '');
+
+function show(id){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id)); window.scrollTo(0,0); }
+function toast(m, type){ const t = $('#toast'); t.textContent = m; t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-white text-sm shadow-lg max-w-[92vw] ' + (type === 'err' ? 'bg-red-600' : 'bg-slate-900'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 3500); }
+function fail(m){ $('#errMsg').textContent = m; show('err'); }
+function busyBtn(btn, on){ if(!btn) return; if(on){ btn._h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch spin"></i> Please wait…'; } else { btn.disabled = false; if(btn._h) btn.innerHTML = btn._h; } }
+
+async function api(action, data = {}, tries = 2){
+  for (let i = 0; i < tries; i++){
+    try {
+      const r = await fetch(SCRIPT, { method:'POST', body: JSON.stringify({ action, ...data }) });
+      const j = await r.json();
+      if (!j.ok) throw Object.assign(new Error(j.error || 'Server error'), { server:true });
+      return j;
+    } catch (e) {
+      if (e.server || i === tries - 1) throw e.server ? e : new Error('Network problem. Check internet and try again.');
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+}
+
+/* ---------------- sounds ---------------- */
+let AC; function beep(f = 660, d = .07){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch(e){} }
+
+/* ---------------- init ---------------- */
+(async function init(){
+  if (!EXAM_ID || !/^https:\/\/script\.google(usercontent)?\.com\//.test(SCRIPT)) return fail('This test link is incomplete. Please open the exact link shared by your instructor.');
+  try {
+    const j = await api('examInfo', { examId: EXAM_ID });
+    ST.info = j.exam;
+    document.title = j.exam.title + ' – ITI Test';
+    $('#hdTitle').textContent = j.exam.title;
+    $('#hdSub').textContent = [j.exam.iti, j.exam.trade].filter(Boolean).join(' · ');
+    $('#exIti').textContent = j.exam.iti || 'ITI Online Test';
+    $('#exTitle').textContent = j.exam.title;
+    const chip = (i, t) => `<span class="bg-white/15 rounded-full px-3 py-1"><i class="fa-solid ${i} mr-1"></i>${esc(t)}</span>`;
+    $('#exChips').innerHTML = chip('fa-list-ol', j.exam.count + ' Questions') + chip('fa-star', (j.exam.count * j.exam.marksPerQ) + ' Marks')
+      + chip('fa-clock', j.exam.duration ? j.exam.duration + ' min' : 'No time limit') + (j.exam.trade ? chip('fa-bolt', j.exam.trade) : '')
+      + (j.exam.status !== 'Open' ? '<span class="bg-red-500 rounded-full px-3 py-1">Closed</span>' : '');
+    const sess = JSON.parse(localStorage.getItem(sessKey()) || 'null');
+    if (sess && sess.token) { ST.student = sess.student; ST.token = sess.token; readyScreen(); }
+    else show('auth');
+  } catch (e) { fail(e.message); }
+})();
+
+function authTab(t){
+  $('#fLogin').classList.toggle('hidden', t !== 'login'); $('#fReg').classList.toggle('hidden', t !== 'reg');
+  $('#tabLogin').className = 'py-3 border-b-2 ' + (t === 'login' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500');
+  $('#tabReg').className = 'py-3 border-b-2 ' + (t === 'reg' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500');
+}
+
+let regPhoto = '';
+function pickPhoto(inp){
+  const f = inp.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    const s = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
+    regPhoto = c.toDataURL('image/jpeg', .72);
+    $('#regPhotoPrev').src = regPhoto; $('#regPhotoPrev').classList.remove('hidden');
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+}
+
+async function doRegister(ev){
+  ev.preventDefault(); const f = ev.target, b = f.querySelector('button');
+  if (f.pin.value !== f.pin2.value) return toast('PINs do not match', 'err');
+  busyBtn(b, true);
+  try {
+    const j = await api('register', { name: f.name.value.trim(), roll: f.roll.value.trim(), batch: f.batch.value.trim(), mobile: f.mobile.value.trim(), pin: f.pin.value, photo: regPhoto }, 1);
+    saveSession(j); readyScreen(); toast('Registered successfully ✔');
+  } catch (e) { toast(e.message, 'err'); } finally { busyBtn(b, false); }
+}
+
+async function doLogin(ev){
+  ev.preventDefault(); const f = ev.target, b = f.querySelector('button');
+  busyBtn(b, true);
+  try { const j = await api('login', { roll: f.roll.value.trim(), pin: f.pin.value }); saveSession(j); readyScreen(); }
+  catch (e) { toast(e.message, 'err'); } finally { busyBtn(b, false); }
+}
+
+function saveSession(j){ ST.student = j.student; ST.token = j.token; localStorage.setItem(sessKey(), JSON.stringify({ student:j.student, token:j.token })); }
+function logout(){ clearInterval(ST.timer); localStorage.removeItem(sessKey()); location.reload(); }
+
+function avatarHtml(st){ return st.photo ? `<img src="${esc(st.photo)}" class="w-full h-full object-cover">` : esc(initials(st.name)); }
+function initials(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+
+function readyScreen(){
+  const s = ST.student, i = ST.info;
+  $('#stAvatar').innerHTML = avatarHtml(s);
+  $('#stName').textContent = s.name;
+  $('#stRoll').textContent = 'Roll No: ' + s.roll + (s.batch ? ' · ' + s.batch : '');
+  $('#rules').innerHTML = `
+    <div><i class="fa-solid fa-circle-check text-emerald-600 mr-2"></i>${i.count} questions · ${i.marksPerQ} mark(s) each · no negative marks</div>
+    <div><i class="fa-solid fa-clock text-blue-600 mr-2"></i>${i.duration ? 'Time limit: ' + i.duration + ' minutes. The test submits automatically when time ends.' : 'No time limit.'}</div>
+    <div><i class="fa-solid fa-floppy-disk text-violet-600 mr-2"></i>Your answers are saved on this phone, so you can continue if the page reloads.</div>
+    <div><i class="fa-solid fa-flag text-amber-500 mr-2"></i>Use "Review" to mark questions and check them before submitting.</div>`;
+  $('#btnStart').disabled = i.status !== 'Open';
+  if (i.status !== 'Open') $('#btnStart').innerHTML = '<i class="fa-solid fa-lock mr-2"></i>Exam is closed';
+  show('ready');
+}
+
+/* ---------------- exam ---------------- */
+async function startExam(){
+  const b = $('#btnStart'); busyBtn(b, true);
+  try {
+    const j = await api('getExam', { examId: EXAM_ID, roll: ST.student.roll, token: ST.token });
+    if (j.alreadyDone) { ST.result = j.result; return showResult(null); }
+    ST.exam = j.exam;
+    const prog = JSON.parse(localStorage.getItem(progKey()) || 'null');
+    const n = j.exam.questions.length;
+    if (prog && prog.n === n) { Object.assign(ST, { order:prog.order, optOrder:prog.optOrder, answers:prog.answers, flags:prog.flags || {}, start:prog.start, cur:prog.cur || 0 }); }
+    else {
+      const idx = [...Array(n).keys()];
+      ST.order = j.exam.shuffle ? shuffle(idx) : idx;
+      ST.optOrder = {}; j.exam.questions.forEach(q => ST.optOrder[q.id] = j.exam.shuffle ? shuffle([...q.options.keys()]) : [...q.options.keys()]);
+      ST.answers = {}; ST.flags = {}; ST.start = Date.now(); ST.cur = 0;
+    }
+    saveProg();
+    $('#qTot').textContent = n;
+    if (j.exam.duration) { $('#hdTimer').classList.remove('hidden'); tick(); ST.timer = setInterval(tick, 1000); }
+    window.addEventListener('beforeunload', warnLeave);
+    render(); show('quiz');
+  } catch (e) { toast(e.message, 'err'); if (/login/i.test(e.message)) logout(); }
+  finally { busyBtn(b, false); }
+}
+function warnLeave(e){ if (!ST.result) { e.preventDefault(); e.returnValue = ''; } }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function saveProg(){ try { localStorage.setItem(progKey(), JSON.stringify({ n: ST.exam.questions.length, order:ST.order, optOrder:ST.optOrder, answers:ST.answers, flags:ST.flags, start:ST.start, cur:ST.cur })); } catch(e){} }
+
+function tick(){
+  const left = ST.exam.duration * 60 - Math.floor((Date.now() - ST.start) / 1000);
+  const el = $('#hdTimer span'), m = Math.max(0, Math.floor(left / 60)), s = Math.max(0, left % 60);
+  el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  $('#hdTimer').classList.toggle('bg-red-600', left <= 60);
+  if (left === 300) toast('5 minutes left');
+  if (left <= 0) { clearInterval(ST.timer); toast('Time up! Submitting…'); submitExam(); }
+}
+
+function qAt(pos){ const id = ST.order[pos]; return ST.exam.questions.find(q => q.id === id); }
+
+function render(){
+  const q = qAt(ST.cur), n = ST.order.length;
+  $('#qNo').textContent = ST.cur + 1;
+  $('#qText').textContent = (ST.cur + 1) + '. ' + q.q;
+  const L = 'ABCDEF';
+  $('#qOpts').innerHTML = ST.optOrder[q.id].map((oi, k) => `
+    <button class="opt w-full text-left border-2 rounded-xl px-4 py-3 flex gap-3 items-start ${ST.answers[q.id] === oi ? 'sel' : 'border-slate-200'}" onclick="choose(${oi})">
+      <span class="w-7 h-7 shrink-0 rounded-full border grid place-items-center text-sm font-bold ${ST.answers[q.id] === oi ? 'bg-blue-600 text-white border-blue-600' : ''}">${L[k]}</span>
+      <span class="pt-0.5">${esc(q.options[oi])}</span></button>`).join('');
+  const answered = Object.keys(ST.answers).length;
+  $('#qAns').textContent = answered;
+  $('#qBar').style.width = (answered / n * 100) + '%';
+  $('#btnNext').innerHTML = ST.cur === n - 1 ? 'Finish <i class="fa-solid fa-flag-checkered ml-1"></i>' : 'Next <i class="fa-solid fa-chevron-right ml-1"></i>';
+  $('#btnFlag').classList.toggle('bg-amber-100', !!ST.flags[q.id]);
+  $('#pal').innerHTML = ST.order.map((id, i) => `<button onclick="jump(${i})" class="h-9 rounded-lg border text-sm font-semibold ${ST.answers[id] !== undefined ? 'ans' : ''} ${ST.flags[id] ? 'flag' : ''} ${i === ST.cur ? 'cur' : ''}">${i + 1}</button>`).join('');
+}
+function choose(oi){ const q = qAt(ST.cur); ST.answers[q.id] = oi; beep(720); saveProg(); render(); }
+function clearAns(){ const q = qAt(ST.cur); delete ST.answers[q.id]; saveProg(); render(); }
+function toggleFlag(){ const q = qAt(ST.cur); ST.flags[q.id] = !ST.flags[q.id]; saveProg(); render(); }
+function jump(i){ ST.cur = i; saveProg(); render(); window.scrollTo({ top:0, behavior:'smooth' }); }
+function go(d){
+  if (d > 0 && ST.cur === ST.order.length - 1) return confirmSubmit();
+  ST.cur = Math.max(0, Math.min(ST.order.length - 1, ST.cur + d)); saveProg(); render(); window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function confirmSubmit(){
+  const n = ST.order.length, a = Object.keys(ST.answers).length, fl = Object.values(ST.flags).filter(Boolean).length;
+  $('#modalBody').innerHTML = `<h3 class="font-bold text-lg">Submit your test?</h3>
+    <div class="grid grid-cols-3 gap-2 mt-3 text-center text-sm">
+      <div class="bg-emerald-50 rounded-lg p-2"><div class="text-xl font-bold text-emerald-700">${a}</div>Answered</div>
+      <div class="bg-slate-100 rounded-lg p-2"><div class="text-xl font-bold">${n - a}</div>Not answered</div>
+      <div class="bg-amber-50 rounded-lg p-2"><div class="text-xl font-bold text-amber-600">${fl}</div>For review</div></div>
+    <p class="text-xs text-slate-500 mt-3">You cannot change answers after submitting.</p>`;
+  $('#modalOk').onclick = () => { closeModal(); submitExam(); };
+  $('#modal').classList.replace('hidden', 'flex');
+}
+function closeModal(){ $('#modal').classList.replace('flex', 'hidden'); }
+
+async function submitExam(){
+  if (ST.submitting) return; ST.submitting = true;
+  clearInterval(ST.timer);
+  $('#loadMsg').textContent = 'Submitting your answers…'; show('load');
+  const timeTaken = Math.round((Date.now() - ST.start) / 1000);
+  for (let attempt = 0; attempt < 4; attempt++){
+    try {
+      const j = await api('submit', { examId: EXAM_ID, roll: ST.student.roll, token: ST.token, answers: ST.answers, timeTaken }, 1);
+      localStorage.removeItem(progKey());
+      window.removeEventListener('beforeunload', warnLeave);
+      ST.result = j.result; showResult(j.review); return;
+    } catch (e) {
+      if (attempt === 3 || /session|exam not found/i.test(e.message)) {
+        ST.submitting = false; show('quiz');
+        $('#modalBody').innerHTML = `<h3 class="font-bold text-lg text-red-600">Could not submit</h3><p class="text-sm mt-2">${esc(e.message)}</p><p class="text-xs text-slate-500 mt-2">Your answers are safe on this phone. Check your internet and press Retry.</p>`;
+        $('#modalOk').textContent = 'Retry'; $('#modalOk').onclick = () => { closeModal(); submitExam(); };
+        $('#modal').classList.replace('hidden', 'flex'); return;
+      }
+      $('#loadMsg').textContent = 'Network is slow… retrying (' + (attempt + 2) + '/4)';
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
+/* ---------------- result & score card ---------------- */
+async function showResult(review){
+  const r = ST.result;
+  $('#hdTimer').classList.add('hidden');
+  const url = await drawCard(r);
+  $('#cardImg').src = url;
+  $('#resNote').textContent = r.attempt > 1 ? 'Attempt ' + r.attempt + ' recorded.' : 'Your result has been sent to your instructor.';
+  if (ST.info && ST.info.allowRetake) $('#btnRetake').classList.remove('hidden');
+  if (review && review.length) {
+    $('#reviewBox').classList.remove('hidden');
+    const L = 'ABCDEF';
+    $('#review').innerHTML = review.map((q, i) => {
+      const ok = q.given === q.answer;
+      return `<div class="border rounded-xl p-3 ${ok ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40'}">
+        <div class="font-semibold">${i + 1}. ${esc(q.q)}</div>
+        <div class="mt-1.5 space-y-0.5">${q.options.map((o, k) => `<div class="${k === q.answer ? 'text-emerald-700 font-semibold' : (k === q.given ? 'text-red-600 line-through' : 'text-slate-600')}">${L[k]}) ${esc(o)}${k === q.answer ? ' ✔' : ''}</div>`).join('')}</div>
+        ${q.given === null ? '<div class="text-xs text-slate-500 mt-1">Not answered</div>' : ''}
+        ${q.explanation ? `<div class="text-xs text-slate-600 mt-1.5"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>${esc(q.explanation)}</div>` : ''}</div>`;
+    }).join('');
+  }
+  show('result');
+  if (r.percent >= 60 && window.confetti) { confetti({ particleCount:160, spread:80, origin:{ y:.6 } }); beep(880, .12); setTimeout(() => beep(1175, .15), 130); }
+}
+
+function badges(r){
+  const b = [];
+  if (r.percent === 100) b.push(['🏆', 'Perfect Score']);
+  const good = r.percent >= 60;
+  if (good && r.rank === 1) b.push(['🥇', 'Class Topper']); else if (good && r.rank && r.rank <= 3) b.push(['🏅', 'Top 3']);
+  if (r.percent >= 80) b.push(['⭐', 'Star Performer']);
+  if (r.skipped === 0) b.push(['✅', 'Attempted All']);
+  if (good && ST.info && ST.info.duration && r.time && r.time < ST.info.duration * 30) b.push(['⚡', 'Speedster']);
+  return b.slice(0, 4);
+}
+
+function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function fitText(ctx, t, max, size, weight){ let s = size; do { ctx.font = `${weight} ${s}px "Plus Jakarta Sans", Arial`; s -= 2; } while (ctx.measureText(t).width > max && s > 18); }
+function loadImg(src){ return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+
+async function drawCard(r){
+  try { await document.fonts.ready; } catch(e){}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), s = ST.student;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1e3a8a');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.globalAlpha = .07; x.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(980 - i * 40, 120 + i * 30, 220 - i * 12, 0, 7); x.fill(); } x.globalAlpha = 1;
+  x.textAlign = 'center'; x.fillStyle = '#93c5fd';
+  fitText(x, (r.iti || (ST.info && ST.info.iti) || 'INDUSTRIAL TRAINING INSTITUTE').toUpperCase(), 960, 30, 700); x.fillText((r.iti || (ST.info && ST.info.iti) || 'INDUSTRIAL TRAINING INSTITUTE').toUpperCase(), W / 2, 80);
+  x.fillStyle = '#fff'; x.font = '800 54px "Plus Jakarta Sans", Arial'; x.fillText('TRAINEE SCORE CARD', W / 2, 150);
+  x.fillStyle = '#cbd5e1'; fitText(x, r.examTitle || '', 940, 32, 600); x.fillText(r.examTitle || '', W / 2, 200);
+  // white panel
+  x.fillStyle = '#fff'; roundRect(x, 60, 250, W - 120, 1020, 40); x.fill();
+  // photo
+  const cx = W / 2, cy = 360, rad = 105;
+  x.save(); x.beginPath(); x.arc(cx, cy, rad + 8, 0, 7); x.fillStyle = '#2563eb'; x.fill(); x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.clip();
+  const im = await loadImg(s.photo);
+  if (im) x.drawImage(im, cx - rad, cy - rad, rad * 2, rad * 2); else { x.fillStyle = '#dbeafe'; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); x.fillStyle = '#1e40af'; x.font = '800 80px "Plus Jakarta Sans", Arial'; x.fillText(initials(s.name), cx, cy + 28); }
+  x.restore();
+  x.fillStyle = '#0f172a'; fitText(x, s.name, 900, 48, 800); x.fillText(s.name, cx, 525);
+  const mob = String(s.mobile || ''); const masked = mob.length === 10 ? mob.slice(0, 2) + 'XXXXXX' + mob.slice(8) : '';
+  x.fillStyle = '#64748b'; x.font = '600 28px "Plus Jakarta Sans", Arial'; x.fillText('Roll No: ' + s.roll + (masked ? '   •   ' + masked : ''), cx, 570);
+  // score
+  x.fillStyle = '#0f172a'; x.font = '800 150px "Plus Jakarta Sans", Arial'; x.fillText(String(r.score), cx - 40, 740);
+  const sw = x.measureText(String(r.score)).width;
+  x.fillStyle = '#94a3b8'; x.font = '700 60px "Plus Jakarta Sans", Arial'; x.textAlign = 'left'; x.fillText('/ ' + r.max, cx - 40 + sw / 2 + 10, 740); x.textAlign = 'center';
+  x.fillStyle = '#475569'; x.font = '700 30px "Plus Jakarta Sans", Arial'; x.fillText('MARKS SCORED  •  ' + r.percent + '%', cx, 790);
+  // grade pill
+  const gc = { 'Distinction':'#16a34a', 'First Class':'#2563eb', 'Passed':'#d97706' }[r.grade] || '#dc2626';
+  x.font = '800 34px "Plus Jakarta Sans", Arial'; const gw = x.measureText(r.grade.toUpperCase()).width + 80;
+  x.fillStyle = gc; roundRect(x, cx - gw / 2, 815, gw, 64, 32); x.fill(); x.fillStyle = '#fff'; x.fillText(r.grade.toUpperCase(), cx, 858);
+  // stats
+  const tm = r.time ? Math.floor(r.time / 60) + 'm ' + (r.time % 60) + 's' : '—';
+  const stats = [['Correct', r.correct, '#16a34a'], ['Wrong', r.wrong, '#dc2626'], ['Skipped', r.skipped, '#64748b'], ['Rank', r.rank ? '#' + r.rank + '/' + r.candidates : '—', '#7c3aed']];
+  stats.forEach((st, i) => { const bx = 100 + i * 225; x.fillStyle = '#f1f5f9'; roundRect(x, bx, 910, 205, 130, 24); x.fill();
+    x.fillStyle = st[2]; fitText(x, String(st[1]), 185, 50, 800); x.fillText(String(st[1]), bx + 102, 978); x.fillStyle = '#64748b'; x.font = '600 24px "Plus Jakarta Sans", Arial'; x.fillText(st[0], bx + 102, 1015); });
+  x.fillStyle = '#64748b'; x.font = '600 24px "Plus Jakarta Sans", Arial'; x.fillText('Time taken: ' + tm, cx, 1080);
+  // badges
+  const bd = badges(r);
+  if (bd.length) { const bw = 220, start = cx - (bd.length * bw + (bd.length - 1) * 14) / 2;
+    bd.forEach((b, i) => { const bx = start + i * (bw + 14); x.fillStyle = '#fef3c7'; roundRect(x, bx, 1115, bw, 110, 22); x.fill();
+      x.font = '44px Arial'; x.fillText(b[0], bx + bw / 2, 1165); x.fillStyle = '#92400e'; x.font = '700 22px "Plus Jakarta Sans", Arial'; x.fillText(b[1], bx + bw / 2, 1205); x.fillStyle = '#64748b'; }); }
+  x.fillStyle = '#cbd5e1'; x.font = '500 24px "Plus Jakarta Sans", Arial';
+  x.fillText(new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) + '   •   ' + ((ST.info && ST.info.trade) || r.trade || 'NSQF') + ' · ITI Kerala', cx, 1315);
+  ST.cardUrl = c.toDataURL('image/png');
+  return ST.cardUrl;
+}
+
+function downloadCard(){ const a = document.createElement('a'); a.href = ST.cardUrl; a.download = 'ScoreCard_' + ST.student.roll + '.png'; a.click(); }
+async function shareCard(){
+  const r = ST.result, text = `🎓 I scored ${r.score}/${r.max} (${r.percent}%, ${r.grade}) in "${r.examTitle}"` + (r.rank ? ` — Rank #${r.rank} of ${r.candidates}` : '') + '!';
+  try {
+    const blob = await (await fetch(ST.cardUrl)).blob();
+    const file = new File([blob], 'ScoreCard.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], text }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+</script>
+</body>
+</html>
