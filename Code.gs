@@ -23,7 +23,7 @@
  * ==========================================================================
  */
 
-const ADMIN_KEY = 'wmtest2026';      // ← CHANGE THIS to your own secret
+const ADMIN_KEY = '234567';      // ← CHANGE THIS to your own secret
 const GRADES = [[80, 'Distinction'], [60, 'First Class'], [40, 'Passed'], [0, 'Needs Improvement']];
 const MAX_CELL = 49000;
 const CHUNK = 45000;          // chars per cell for question data (Sheets limit is 50,000)
